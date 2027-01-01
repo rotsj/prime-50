@@ -259,10 +259,37 @@ const squat: Pose = (rig, phase) => {
   }
 }
 
-function pushUp(kneeling: boolean, hold: boolean): Pose {
+const plank: Pose = (rig, phase) => {
+  // Incline the straight body from the planted toes to the shoulders.
+  // Elbow and wrist heights allow for the thickness of the forearm and cuff.
+  const ankleY = 0.174
+  const ankleZ = -0.85
+  const elbowY = 0.038
+  const wristY = 0.029
+  const leg = 0.854
+  const torso = 0.428
+  const upperArm = 0.293
+  const forearm = 0.253
+  const pitch = Math.acos((elbowY + upperArm - ankleY) / (leg + torso))
+  const breath = wave(phase)
+  rig.body(
+    ankleY + leg * cos(pitch),
+    ankleZ + leg * sin(pitch),
+    pitch,
+    pitch - 0.045 + 0.012 * breath,
+    0.075 + 0.022 * breath,
+  )
+  const wristZ = rig.shoulder.z + Math.sqrt(forearm ** 2 - (elbowY - wristY) ** 2)
+  for (const side of sides) {
+    rig.leg(side, 0.095, ankleY, ankleZ, 1.59, 0, -1, 0, 0)
+    rig.arm(side, 0.172, wristY, wristZ, 0, -1, 0, -halfPi + 0.06, true)
+  }
+}
+
+function pushUp(kneeling: boolean): Pose {
   return (rig, phase) => {
     const drop = pulse(phase)
-    const pitch = kneeling ? 0.967 + 0.38 * drop : hold ? 1.26 + 0.0015 * drop : 1.268 + 0.237 * drop
+    const pitch = kneeling ? 0.967 + 0.38 * drop : 1.268 + 0.237 * drop
     const baseY = kneeling ? 0.065 : 0.174
     const baseZ = kneeling ? -0.351 : -0.767
     const length = kneeling ? 0.435 : 0.854
@@ -271,13 +298,13 @@ function pushUp(kneeling: boolean, hold: boolean): Pose {
       baseZ + length * sin(pitch),
       pitch,
       pitch - 0.07,
-      0.075 + (hold ? 0.022 : 0.065) * wave(phase),
+      0.075 + 0.065 * wave(phase),
     )
     for (const side of sides) {
       // The pole points down, toward the mat, for a prone knee.
       if (kneeling) rig.leg(side, 0.095, 0.176, -0.757, 1.52, 0, -1, 0, 0)
       else rig.leg(side, 0.095, baseY, baseZ, 1.59, 0, -1, 0, 0)
-      rig.arm(side, hold ? 0.197 : 0.268, 0.022, kneeling ? 0.373 : 0.425, 0.71, 0, -1, -halfPi, true)
+      rig.arm(side, 0.268, 0.022, kneeling ? 0.373 : 0.425, 0.71, 0, -1, -halfPi, true)
     }
   }
 }
@@ -383,14 +410,14 @@ const hinge: Pose = (rig, phase) => {
 export const poses: Record<string, Pose> = {
   'reverse-lunge': lunge,
   squat,
-  'push-up': pushUp(false, false),
+  'push-up': pushUp(false),
   'glute-bridge': bridge,
-  plank: pushUp(false, true),
+  plank,
   'jumping-jack': jack,
   'dead-bug': deadBug,
   'bird-dog': birdDog,
   'calf-raise': calfRaise,
-  'knee-push-up': pushUp(true, false),
+  'knee-push-up': pushUp(true),
   'arm-circle': circles,
   'hip-hinge': hinge,
 }

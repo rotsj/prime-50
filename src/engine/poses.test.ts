@@ -107,7 +107,6 @@ describe.each(exercises)('$name', (move) => {
 it.each([
   ['push-up', 'Hand', 0.022],
   ['knee-push-up', 'Hand', 0.022],
-  ['plank', 'Hand', 0.022],
   ['glute-bridge', 'Foot', 0.0852],
   ['squat', 'Foot', 0.0855],
   ['calf-raise', 'Toes', 0.0425],
@@ -119,6 +118,25 @@ it.each([
     for (let frame = 1; frame <= 32; frame++) {
       sample(id, frame / 32)
       expect(position(side + joint).distanceTo(anchor)).toBeLessThan(1e-5)
+    }
+  }
+})
+
+it('holds a forearm plank with elbows beneath shoulders and toes on the mat', () => {
+  for (const side of ['Left', 'Right']) {
+    sample('plank', 0)
+    const anchor = position(side + 'LowerArm')
+    for (let frame = 0; frame <= 32; frame++) {
+      sample('plank', frame / 32)
+      const shoulder = position(side + 'UpperArm')
+      const elbow = position(side + 'LowerArm')
+      const wrist = position(side + 'Hand')
+      expect(elbow.distanceTo(anchor)).toBeLessThan(0.005)
+      expect(Math.abs(elbow.y - 0.045)).toBeLessThan(0.01)
+      expect(Math.hypot(shoulder.x - elbow.x, shoulder.z - elbow.z)).toBeLessThan(0.04)
+      expect(wrist.z - elbow.z).toBeGreaterThan(0.21)
+      expect(Math.abs(wrist.y - elbow.y)).toBeLessThan(0.035)
+      expect(Math.abs(position(side + 'Toes').y - 0.0425)).toBeLessThan(0.005)
     }
   }
 })
