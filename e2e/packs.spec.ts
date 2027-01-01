@@ -117,12 +117,21 @@ test('default visuals survive stale preferences, app suspension and an offline r
   expect(packAssets(requests)).toEqual(expected)
 })
 
-async function checkStudio(page: Page, { width, height }: typeof portrait) {
-  const canvas = page.locator('canvas')
-  await expect(canvas).toHaveJSProperty('width', width)
-  await expect(canvas).toHaveJSProperty('height', height)
-  await expect(button(page, '3/4')).toHaveAttribute('aria-pressed', 'true')
-  const labels = ['Close full screen', 'Side', 'Front', '3/4', 'Play preview', 'Slow motion']
+async function checkStudio(page: Page, { width, height }: typeof portrait, usesVideo: boolean) {
+  const angles = ['Side', 'Front', '3/4']
+  if (usesVideo) {
+    const video = page.locator('.viewport video')
+    await expect(video).toHaveCSS('width', width + 'px')
+    await expect(video).toHaveCSS('height', height + 'px')
+    await expect(video).toHaveJSProperty('paused', true)
+    for (const angle of angles) await expect(button(page, angle)).toHaveCount(0)
+  } else {
+    const canvas = page.locator('canvas')
+    await expect(canvas).toHaveJSProperty('width', width)
+    await expect(canvas).toHaveJSProperty('height', height)
+    await expect(button(page, '3/4')).toHaveAttribute('aria-pressed', 'true')
+  }
+  const labels = ['Close full screen', ...(usesVideo ? [] : angles), 'Play preview', 'Slow motion']
   const controls = await Promise.all(
     labels.map(async (label) => {
       const control = button(page, label)
@@ -155,15 +164,16 @@ for (const pack of packs) {
       await button(page, 'Close').tap()
     }
     await button(page, 'Full screen').tap()
-    await button(page, '3/4').tap()
-    const controls = await checkStudio(page, portrait)
+    const usesVideo = Boolean(pack.videos?.[exercises[0].id])
+    if (!usesVideo) await button(page, '3/4').tap()
+    const controls = await checkStudio(page, portrait, usesVideo)
     // Compare just the paused instructor, away from the controls and live badge.
     const clip = { x: 70, y: 310, width: 300, height: 360 }
     const frame = await page.screenshot({ clip })
     await page.setViewportSize(landscape)
-    await checkStudio(page, landscape)
+    await checkStudio(page, landscape, usesVideo)
     await page.setViewportSize(portrait)
-    expect(await checkStudio(page, portrait)).toEqual(controls)
+    expect(await checkStudio(page, portrait, usesVideo)).toEqual(controls)
     await expect.poll(async () => frame.equals(await page.screenshot({ clip }))).toBe(true)
     await button(page, 'Close full screen').tap()
 
