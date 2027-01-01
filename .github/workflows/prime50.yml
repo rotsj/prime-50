@@ -81,6 +81,13 @@ jobs:
             404) npx wrangler pages project create prime-50 --production-branch main ;;
             *) echo "Cloudflare project lookup failed with HTTP $status"; exit 1 ;;
           esac
+          # Ensure production branch is main so this deploy updates the live site
+          curl -fsS -X PATCH \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"production_branch":"main"}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/prime-50" \
+            > /dev/null
           npx wrangler pages deploy dist --project-name prime-50 --branch main --commit-hash "$GITHUB_SHA"
           domain=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/prime-50" \
