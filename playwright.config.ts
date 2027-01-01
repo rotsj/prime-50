@@ -1,0 +1,30 @@
+import { existsSync } from 'node:fs'
+import { defineConfig } from '@playwright/test'
+
+const baseURL = 'http://127.0.0.1:4173'
+const localChromium = '/usr/bin/chromium'
+
+export default defineConfig({
+  testDir: './e2e',
+  workers: 1,
+  timeout: 120_000,
+  expect: { timeout: 15_000 },
+  forbidOnly: !!process.env.CI,
+  use: {
+    baseURL,
+    actionTimeout: 20_000,
+    browserName: 'chromium',
+    launchOptions: {
+      executablePath: !process.env.CI && existsSync(localChromium) ? localChromium : undefined,
+      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    },
+    viewport: { width: 1280, height: 900 },
+    screenshot: 'only-on-failure',
+  },
+  webServer: {
+    command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --bypass-lock',
+    url: baseURL,
+    reuseExistingServer: false,
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
+  },
+})

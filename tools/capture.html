@@ -1,0 +1,19 @@
+<link rel="icon" href="/logo.svg" /><style>
+  * {
+    margin: 0;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+<script type="module">
+  import { loadStudio } from '/src/engine/studio.ts'
+  const studio = await loadStudio()
+  document.body.append(studio.canvas)
+  window.portrait = (front) => {
+    studio.frame(innerWidth, innerHeight, front ? 0.41 : 1.88, front ? 1.57 : 0.87, front ? -0.52 : -1.4, 0)
+    studio.render()
+  }
+  window.studio = studio
+  window.ready = true
+</script>
