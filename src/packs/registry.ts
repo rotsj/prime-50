@@ -92,6 +92,12 @@ const privatePersona: Persona = {
   posters: Object.fromEntries(exercises.map(({ id }) => [id, 'moves/' + id + '.webp'])),
   videos: {
     squat: 'moves/squat.mp4',
+    'reverse-lunge': 'moves/reverse-lunge.mp4',
+    plank: 'moves/plank.mp4',
+    'glute-bridge': 'moves/glute-bridge.mp4',
+    'push-up': 'moves/push-up.mp4',
+    'jumping-jack': 'moves/jumping-jack.mp4',
+    'bird-dog': 'moves/bird-dog.mp4',
   },
 }
 
