@@ -142,6 +142,9 @@ async function checkStudio(page: Page, { width, height }: typeof portrait) {
 
 for (const pack of packs) {
   test(pack.name + ' preserves framing, controls and reduced motion across rotations', async ({ page }) => {
+    if (pack.themeId !== defaultPack.themeId) {
+      await page.addInitScript(() => localStorage.setItem('prime50.nsfw', '1'))
+    }
     await page.goto('/')
     await expectDefault(page)
     if (pack.themeId !== defaultPack.themeId) {
