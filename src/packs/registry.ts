@@ -8,6 +8,7 @@ export const defaultPack = {
   personaVersion: 1,
   model: '/instructor.glb',
   posters: Object.fromEntries(exercises.map(({ id }) => [id, '/moves/' + id + '.webp'])),
+  videos: {} as Record<string, string>,
   studio: '/studio.webp',
   tokens: {
     accent: '#ff712e',
@@ -30,6 +31,7 @@ export interface Persona {
   version: number
   model?: string
   posters?: Record<string, string>
+  videos?: Record<string, string>
 }
 
 export interface Theme {
@@ -72,6 +74,12 @@ export function definePack(theme: Theme): Pack {
         asset(avatar, persona?.posters?.[id], url),
       ]),
     ),
+    videos: Object.fromEntries(
+      Object.keys(defaultPack.posters).map((id) => [
+        id,
+        persona?.videos?.[id] ? asset(avatar, persona.videos[id], '') : '',
+      ]),
+    ),
     tokens: { ...defaultPack.tokens, ...theme.tokens },
     sound: { ...defaultPack.sound, ...theme.sound },
   }
@@ -82,6 +90,9 @@ const privatePersona: Persona = {
   version: 1,
   // Inherit default model; posters are custom spicy stills
   posters: Object.fromEntries(exercises.map(({ id }) => [id, 'moves/' + id + '.webp'])),
+  videos: {
+    squat: 'moves/squat.mp4',
+  },
 }
 
 const privatePack = definePack({

@@ -57,7 +57,22 @@ export function StudioView({
     Object.assign(current.current, options)
   })
   useLayoutEffect(() => setCamera(move.cameraPreset), [move])
+  const videoUrl = pack.videos?.[move.id] || ''
+  const useVideo = !!videoUrl
+  const videoRef = useRef<HTMLVideoElement>(null)
   useEffect(() => {
+    if (!useVideo) return
+    const v = videoRef.current
+    if (!v) return
+    v.playbackRate = paused || stopped ? 0 : slow ? 0.5 : 1
+    if (paused || stopped) v.pause()
+    else v.play().catch(() => {})
+  }, [useVideo, paused, stopped, slow, move.id])
+  useEffect(() => {
+    if (useVideo) {
+      setStatus('ready')
+      return
+    }
     const abort = new AbortController()
     import('./engine/live')
       .then((m) => m.mount(host.current!, current.current, abort.signal))
@@ -67,7 +82,7 @@ export function StudioView({
         setStatus('error')
       })
     return () => abort.abort()
-  }, [])
+  }, [useVideo, move.id])
   useEffect(() => {
     if (!expanded) return
     const close = (e: KeyboardEvent) => {
@@ -86,7 +101,19 @@ export function StudioView({
         className="viewport"
         role="img"
         aria-label={move.name + ' demonstration. Drag to rotate.'}
-      />
+      >
+        {useVideo && (
+          <video
+            ref={videoRef}
+            src={videoUrl}
+            poster={pack.posters[move.id]}
+            loop
+            muted
+            playsInline
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        )}
+      </div>
       {status !== 'ready' && <img className="poster" alt="" src={pack.posters[move.id]} />}
       <div className="stage-top">
         <span className="live">
@@ -95,7 +122,7 @@ export function StudioView({
           ) : (
             <>
               <i />
-              {player ? move.category : '3D Preview'}
+              {player ? move.category : useVideo ? 'Video Preview' : '3D Preview'}
             </>
           )}
         </span>
@@ -111,21 +138,23 @@ export function StudioView({
       </div>
       {status !== 'error' && (
         <div className="stage-bottom">
-          <div className="glass angles" aria-label="Camera">
-            <Rotate3d />
-            {cameras.map(([id, label]) => (
-              <button
-                key={id}
-                onClick={() => {
-                  setCamera(id)
-                  setView((n) => n + 1)
-                }}
-                aria-pressed={id === camera}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {!useVideo && (
+            <div className="glass angles" aria-label="Camera">
+              <Rotate3d />
+              {cameras.map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => {
+                    setCamera(id)
+                    setView((n) => n + 1)
+                  }}
+                  aria-pressed={id === camera}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="speeds glass">
             {!player && (
               <button
