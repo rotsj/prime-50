@@ -42,7 +42,7 @@ The **Prime50** GitHub Actions workflow verifies pull requests, pushes to main a
 | `CLOUDFLARE_API_TOKEN` | Cloudflare token scoped to the target account with Cloudflare Pages Edit |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
 
-After adding the secrets, use **Actions → Prime50 → Run workflow** on main. The deployment job creates the Direct Upload Pages project `prime-50` if missing and deploys the tested artifact with Wrangler. Use a single deployment path to avoid duplicate builds. No Pages Functions, Workers, KV or database are required. The build outputs static files at the site root with a versioned offline cache and `_headers`. The app and service worker expect a root URL.
+After adding the secrets, use **Actions → Prime50 → Run workflow** on main. The deployment job creates the Direct Upload Pages project `prime-50` if missing and deploys the tested artifact with Wrangler. After publishing, the workflow waits for the production URL to serve the tested service worker, then repeats the browser checks against that URL. Use a single deployment path to avoid duplicate builds. No Pages Functions, Workers, KV or database are required. The build outputs static files at the site root with a versioned offline cache and `_headers`. The app and service worker expect a root URL.
 
 ## Extending the exercises
 

@@ -78,6 +78,7 @@ test.describe('mobile', () => {
     await button(page, 'Bookmark exercise').tap()
     await expect(button(page, 'Remove bookmark')).toHaveAttribute('aria-pressed', 'true')
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 })
+    expect(await page.evaluate(async () => (await caches.match('/'))?.redirected)).toBe(false)
     await context.setOffline(true)
     const model = page.waitForResponse((response) => response.url().endsWith('/instructor.glb'))
     const navigation = await page.reload()

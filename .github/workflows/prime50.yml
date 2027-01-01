@@ -81,6 +81,7 @@ jobs:
           name: prime50
           path: dist
       - name: Publish tested static site
+        id: publish
         if: steps.cloudflare.outputs.enabled == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -95,3 +96,24 @@ jobs:
             *) echo "Cloudflare project lookup failed with HTTP $status"; exit 1 ;;
           esac
           npx wrangler pages deploy dist --project-name prime-50 --branch main --commit-hash "$GITHUB_SHA"
+          domain=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/prime-50" \
+            | jq -er '.result.subdomain')
+          [[ "$domain" =~ ^[a-z0-9-]+\.pages\.dev$ ]]
+          echo "url=https://$domain" >> "$GITHUB_OUTPUT"
+      - name: Verify live site and offline reload
+        if: steps.cloudflare.outputs.enabled == 'true'
+        env:
+          PRIME50_DEPLOYED_URL: ${{ steps.publish.outputs.url }}
+        run: |
+          npx playwright install --with-deps chromium --only-shell
+          for attempt in {1..18}; do
+            if curl -fsS --max-time 10 "$PRIME50_DEPLOYED_URL/sw.js" | cmp -s - dist/sw.js; then
+              npm run test:e2e
+              echo "Verified [Prime50]($PRIME50_DEPLOYED_URL) including offline reload." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Production did not serve the tested service worker." >&2
+          exit 1

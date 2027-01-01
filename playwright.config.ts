@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
 import { defineConfig } from '@playwright/test'
 
-const baseURL = 'http://127.0.0.1:4173'
+const deployedURL = process.env.PRIME50_DEPLOYED_URL
+const baseURL = deployedURL || 'http://127.0.0.1:4173'
 const localChromium = '/usr/bin/chromium'
 
 export default defineConfig({
@@ -21,10 +22,12 @@ export default defineConfig({
     viewport: { width: 1280, height: 900 },
     screenshot: 'only-on-failure',
   },
-  webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --bypass-lock',
-    url: baseURL,
-    reuseExistingServer: false,
-    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
-  },
+  webServer: deployedURL
+    ? undefined
+    : {
+        command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --bypass-lock',
+        url: baseURL,
+        reuseExistingServer: false,
+        gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
+      },
 })
