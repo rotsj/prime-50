@@ -27,6 +27,7 @@ describe('local progress', () => {
       goal: 5,
       sound: false,
       favorites: ['squat'],
+      equippedByTheme: { default: { outfit: 'turquoise', shoes: 'white' } },
     }
     expect(save(settings)).toBe(true)
     expect(load(plan, ids)).toEqual(settings)
@@ -41,6 +42,7 @@ describe('local progress', () => {
       shoes: 'orange',
       sound: true,
       favorites: [],
+      equippedByTheme: { default: { outfit: 'orange', shoes: 'orange' } },
     }
     expect(load(plan, ids)).toEqual(defaults)
     for (const raw of ['{', 'null', '[]', '{"goal":0,"sound":1,"history":1}']) {
@@ -74,6 +76,7 @@ describe('local progress', () => {
       shoes: 'white',
       sound: false,
       favorites: ['squat'],
+      equippedByTheme: { default: { outfit: 'orange', shoes: 'white' } },
     })
   })
 
