@@ -14,6 +14,18 @@ Start with **Prime50-instructor.blend** for Blender, **Prime50-instructor.glb** 
 | Redesign screens and controls | Edit `src/app.css`, `src/main.tsx`, `src/Pages.tsx`, `src/Player.tsx`, `src/StudioView.tsx` and `src/ui.tsx` | Keep exercise IDs, saved progress, timer controls and accessibility labels stable |
 | Add locker options | Edit `src/progress.ts` and the material mapping in `src/engine/live.ts` | Existing outfit and shoe IDs link to saved selections |
 
+## Adding an optional animation set
+
+Only `default` ships today. It owns the existing GLB, room, posters, UI colors, transition easing and two countdown frequencies. Keep these files in place when adding a temporary set. The procedural rig supports all 12 motions without storing individual frames.
+
+1. In `src/packs/registry.ts`, describe the character with a `Persona` containing a stable `personaId`, positive integer `version`, and optional `model` and `posters` overrides. Poster keys are exercise IDs. Keep the rig compatible with the existing movements or embed your animations in the GLB. Embed all textures and buffers.
+2. Describe the presentation with a `Theme` containing a unique `themeId`, `name` and `version`. You can reuse a persona across themes or leave it out to keep the default instructor. Optional fields include `studio`, CSS `tokens` (including `easing`) and `sound` (`tickHz` and `goHz`). Use Locker colors for routine clothing changes.
+3. Use lowercase letters, digits and hyphens for IDs. Put character files in `public/packs/<personaId>/v<version>/` and room assets in `public/packs/<themeId>/v<version>/`. Use paths relative to these directories and increment the corresponding version whenever its assets change. Omitted values inherit Default. Keep optional files under `public/packs/` so they stay out of the installation download.
+4. Append `definePack(theme)` to the `packs` array after `defaultPack`. Settings will show **Animation set**. No player, timer, service worker or persistence edits are needed.
+5. Run `npm run check`. Every registered model gets the same mat, camera and draw call checks. Every set gets the same orientation, reduced motion and control checks. The local browser suite also simulates slow and corrupt downloads using copies of the original assets. Check actual frame rate, memory, orbit controls, shadows and garment fit on the target iPhone before releasing a new model.
+
+**Lifetime and fallback.** The app stages only new assets in a versioned Cache Storage bucket. It decodes images and checks the rig before switching the shared canvas. An unknown ID, failed download, unavailable storage or invalid model returns to Default. The selected ID stays in memory. Hiding or leaving the page cancels pending downloads, restores Default and releases temporary resources. Restarting also clears abandoned buckets. Workout progress and Locker selections are independent. An optional set that needs downloads requires a connection on each new visit.
+
 ## Edit and export in Blender
 
 1. Open a copy of the supplied project in Blender 4.3 or later. It opens at the bottom of a reverse lunge. Select the armature and choose an Action in the bottom editor. Toggle viewport overlays to see bones. Set the preview range to that Action’s length when looping it. The scene runs at 60 fps.
@@ -50,7 +62,7 @@ npm ci
 PRIME50_INSTRUCTOR=./candidate.glb npm test
 ```
 
-Once the checks pass, copy the candidate to `public/instructor.glb` on your branch. Run `npm run dev -- --port 5173 --strictPort`. Review every exercise, camera, speed and outfit. Check for floating supports, sliding feet, intersections and a jump when a loop restarts. Then run the following in a second terminal with ImageMagick installed.
+To update the **default** set, copy the checked candidate to `public/instructor.glb` on your branch. For an optional set, follow the registration steps above and keep the original model and posters intact. Run `npm run dev -- --port 5173 --strictPort`. Review every exercise, camera, speed and outfit. Check for floating supports, sliding feet, intersections and a jump when a loop restarts. To regenerate the **default** posters and verify the build, run the following in a second terminal with ImageMagick installed.
 
 ```sh
 npx playwright install --with-deps chromium --only-shell

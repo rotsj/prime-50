@@ -1,0 +1,91 @@
+import { exercises } from '../exercises'
+
+// The built-in files keep their original URLs for installed PWAs. The service
+// worker versions the whole base snapshot by content hash.
+export const defaultPack = {
+  themeId: 'default',
+  name: 'Default',
+  version: 1,
+  personaId: 'default',
+  personaVersion: 1,
+  model: '/instructor.glb',
+  posters: Object.fromEntries(exercises.map(({ id }) => [id, '/moves/' + id + '.webp'])),
+  studio: '/studio.webp',
+  tokens: {
+    accent: '#ff712e',
+    ink: '#f8f8f9',
+    gray: '#a4a5ad',
+    line: '#303035',
+    panel: '#1b1b1e',
+    light: '#28282c',
+    easing: 'ease',
+  },
+  sound: { tickHz: 520, goHz: 880 },
+}
+
+export type Pack = typeof defaultPack
+
+// One persona can be shared by multiple themes. Overrides are relative to
+// /packs/<owner>/v<version>/ so a changed asset always gets a new URL.
+export interface Persona {
+  personaId: string
+  version: number
+  model?: string
+  posters?: Record<string, string>
+}
+
+export interface Theme {
+  themeId: string
+  name: string
+  version: number
+  persona?: Persona
+  studio?: string
+  tokens?: Partial<Pack['tokens']>
+  sound?: Partial<Pack['sound']>
+}
+
+function directory(id: string, version: number) {
+  if (id === 'default' || !/^[a-z0-9-]+$/.test(id) || !Number.isSafeInteger(version) || version < 1)
+    throw Error('Invalid pack ID or version')
+  return '/packs/' + id + '/v' + version + '/'
+}
+
+function asset(directory: string, path: string | undefined, fallback: string) {
+  if (!path) return fallback
+  if (!path.split('/').every((part) => /^[\w-][\w.-]*$/.test(part))) throw Error('Invalid pack path')
+  return directory + path
+}
+
+export function definePack(theme: Theme): Pack {
+  const { themeId, name, version, persona } = theme
+  const root = directory(themeId, version)
+  const avatar = persona ? directory(persona.personaId, persona.version) : ''
+  return {
+    themeId,
+    name,
+    version,
+    personaId: persona?.personaId ?? defaultPack.personaId,
+    personaVersion: persona?.version ?? defaultPack.personaVersion,
+    studio: asset(root, theme.studio, defaultPack.studio),
+    model: asset(avatar, persona?.model, defaultPack.model),
+    posters: Object.fromEntries(
+      Object.entries(defaultPack.posters).map(([id, url]) => [
+        id,
+        asset(avatar, persona?.posters?.[id], url),
+      ]),
+    ),
+    tokens: { ...defaultPack.tokens, ...theme.tokens },
+    sound: { ...defaultPack.sound, ...theme.sound },
+  }
+}
+
+export const packs: readonly Pack[] = [defaultPack]
+
+export function resolvePack(themeId: string, registry = packs): Pack {
+  return registry.find((pack) => pack.themeId === themeId) ?? defaultPack
+}
+
+export function optionalAssets(pack: Pack) {
+  const urls = [pack.model, pack.studio, ...Object.values(pack.posters)]
+  return [...new Set(urls.filter((url) => url.startsWith('/packs/')))]
+}

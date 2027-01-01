@@ -1,4 +1,12 @@
-import { AnimationMixer, type AnimationAction, type AnimationClip, type Object3D } from 'three/webgpu'
+import {
+  AnimationMixer,
+  SkinnedMesh,
+  type Bone,
+  type AnimationAction,
+  type AnimationClip,
+  type Object3D,
+} from 'three/webgpu'
+import { exercises } from '../exercises'
 import { createRig, poses, type Rig } from './poses'
 
 // Use clips named after exercise IDs when available. The shipping asset is
@@ -51,5 +59,35 @@ export function createMotion(model: Object3D, clips: AnimationClip[]) {
     } else {
       poses[id](rig!, phase, dt)
     }
+  }
+}
+
+// Exercise the staged rig off-scene. A matching clip name alone does not
+// guarantee that its tracks bind to the skin, or that missing clips have
+// a working procedural fallback.
+export function validateMotion(model: Object3D, pose: ReturnType<typeof createMotion>) {
+  const bones = new Set<Bone>()
+  model.traverseVisible((node) => {
+    if (!(node instanceof SkinnedMesh) || !node.material.visible) return
+    const { position, skinIndex, skinWeight } = node.geometry.attributes
+    if (!position?.count || !skinIndex || !skinWeight) throw new Error('Invalid instructor skin')
+    for (const bone of node.skeleton.bones) bones.add(bone)
+  })
+  if (!bones.size) throw new Error('Expected a rigged instructor mesh')
+
+  const joints = [...bones]
+  const first = joints.map((bone) => bone.matrixWorld.clone())
+  for (const { id } of exercises) {
+    let moves = false
+    for (const phase of [0, 0.125, 0.25, 0.5, 0.75]) {
+      pose(id, phase)
+      model.updateMatrixWorld(true)
+      joints.forEach(({ matrixWorld }, i) => {
+        if (!matrixWorld.elements.every(Number.isFinite)) throw new Error('Invalid motion for ' + id)
+        if (!phase) first[i].copy(matrixWorld)
+        else if (!first[i].equals(matrixWorld)) moves = true
+      })
+    }
+    if (!moves) throw new Error('No instructor movement for ' + id)
   }
 }

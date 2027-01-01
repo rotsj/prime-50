@@ -1,3 +1,4 @@
+import { usePack } from './packs/client'
 import { useState } from 'react'
 import {
   ArrowUp,
@@ -50,6 +51,7 @@ const routines = [
 ]
 
 export function Workouts({ settings: { plan }, update, start }: PageProps & { start: (p: Plan) => void }) {
+  const { pack } = usePack()
   const [picking, setPicking] = useState(false)
   const ids = plan.selectedIds
   const change = (patch: Partial<Plan>) => update({ plan: { ...plan, ...patch } })
@@ -76,7 +78,7 @@ export function Workouts({ settings: { plan }, update, start }: PageProps & { st
           <p>Use the arrows to reorder. Changes save automatically.</p>
           {ids.map((id, i) => (
             <div className="line" key={id}>
-              <img alt="" src={'/moves/' + id + '.webp'} />
+              <img alt="" src={pack.posters[id]} />
               <b>{lookup[id].name}</b>
               <button
                 className="icon"
@@ -196,7 +198,7 @@ export function Workouts({ settings: { plan }, update, start }: PageProps & { st
                   disabled={picked ? ids.length === 1 : ids.length >= 10}
                   onClick={() => toggle(x.id)}
                 >
-                  <img alt="" src={'/moves/' + x.id + '.webp'} />
+                  <img alt="" src={pack.posters[x.id]} />
                   <b>{x.name}</b>
                   {picked ? <Check /> : <Plus />}
                 </button>

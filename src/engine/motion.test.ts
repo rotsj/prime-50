@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { AnimationClip, Bone, VectorKeyframeTrack } from 'three/webgpu'
-import { createMotion } from './motion'
+import { createMotion, validateMotion } from './motion'
 import { testInstructor } from './testInstructor'
 
 function clip(id: string, bone = 'Hips') {
@@ -43,4 +43,12 @@ it('switches between a partial clip and procedural moves without leaking bone tr
 it('rejects duplicate or zero-length exercise clips', () => {
   expect(() => createMotion(new Bone(), [clip('squat'), clip('squat')])).toThrow('squat')
   expect(() => createMotion(new Bone(), [new AnimationClip('squat', 0, [])])).toThrow('squat')
+})
+
+it('checks every staged exercise against a moving, visible skeleton', async () => {
+  const { model, sample } = await testInstructor()
+  expect(() => validateMotion(model, sample)).not.toThrow()
+  expect(() => validateMotion(model, () => {})).toThrow('No instructor movement')
+  model.visible = false
+  expect(() => validateMotion(model, sample)).toThrow('rigged instructor')
 })

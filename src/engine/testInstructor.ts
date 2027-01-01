@@ -3,11 +3,12 @@ import { Texture, Vector3 } from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { createMotion } from './motion'
+import { defaultPack } from '../packs/registry'
 
 // Check the same clip selection and rig used by the app. A candidate export
 // can be checked without replacing the production asset.
-export async function testInstructor() {
-  const bytes = readFileSync(process.env.PRIME50_INSTRUCTOR || 'public/instructor.glb')
+export async function testInstructor(path = process.env.PRIME50_INSTRUCTOR || 'public' + defaultPack.model) {
+  const bytes = readFileSync(path)
   const { scene: model, animations } = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
     // Node has no image decoder. Leave texture rendering to the browser suite.

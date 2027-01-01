@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
+import { offlineSnapshot } from './src/offline-snapshot.ts'
 
 export default defineConfig({
   plugins: [
@@ -10,24 +11,18 @@ export default defineConfig({
       name: 'offline-snapshot',
       apply: 'build',
       closeBundle() {
-        const files = readdirSync('dist', { recursive: true, withFileTypes: true })
-          .filter((f) => f.isFile() && !['_headers', 'sw.js'].includes(f.name))
-          .map((f) => (f.parentPath + '/' + f.name).replace(/^dist/, ''))
-          .sort()
-        const hash = createHash('sha256')
-        const worker = readFileSync('src/service-worker.js', 'utf8')
-        hash.update(worker)
-        for (const path of files) {
-          const data = readFileSync('dist' + path)
-          if (data.length >= 25 * 1024 * 1024) throw Error(path + ' exceeds Cloudflare Pages limit')
-          hash.update(path).update(data)
-        }
-        writeFileSync(
-          'dist/sw.js',
-          worker
-            .replace('__VERSION__', hash.digest('hex').slice(0, 16))
-            .replace('__FILES__', JSON.stringify(files)),
-        )
+        const assets = readdirSync('dist', { recursive: true, withFileTypes: true })
+          .filter((entry) => entry.isFile())
+          .map((entry) => {
+            const file = join(entry.parentPath, entry.name)
+            return {
+              path: '/' + relative('dist', file).split(sep).join('/'),
+              size: statSync(file).size,
+              read: () => readFileSync(file),
+            }
+          })
+        const worker = offlineSnapshot(readFileSync('src/service-worker.js', 'utf8'), assets)
+        writeFileSync('dist/sw.js', worker)
       },
     },
   ],

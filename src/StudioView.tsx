@@ -1,3 +1,4 @@
+import { usePack } from './packs/client'
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { Gauge, Maximize, Minimize, Rotate3d, Pause, Play } from 'lucide-react'
 import type { CameraPreset, Exercise } from './exercises'
@@ -21,6 +22,7 @@ export function StudioView({
   paused?: boolean
   player?: boolean
 }) {
+  const { pack } = usePack()
   const host = useRef<HTMLDivElement>(null)
   const [view, setView] = useState(0)
   const [camera, setCamera] = useState(move.cameraPreset)
@@ -73,7 +75,7 @@ export function StudioView({
         role="img"
         aria-label={move.name + ' demonstration. Drag to rotate.'}
       />
-      {status !== 'ready' && <img className="poster" alt="" src={'/moves/' + move.id + '.webp'} />}
+      {status !== 'ready' && <img className="poster" alt="" src={pack.posters[move.id]} />}
       <div className="stage-top">
         <span className="live">
           {status === 'error' ? (

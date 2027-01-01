@@ -1,30 +1,63 @@
 import * as T from 'three/webgpu'
-import { createMotion } from './motion'
+import { createMotion, validateMotion } from './motion'
+import { defaultPack } from '../packs/registry'
 import { normalView, positionViewDirection, color, float } from 'three/tsl'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export type Studio = Awaited<ReturnType<typeof loadStudio>>
 
-export async function loadStudio() {
-  const renderer = new T.WebGPURenderer({ alpha: true, antialias: true })
-  const canvas = renderer.domElement
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const [{ scene: model, animations }] = await Promise.all([
-    loader.loadAsync('/instructor.glb'),
-    renderer.init(),
-  ])
+// A pack is a standalone GLB. Inspect references before GLTFLoader resolves
+// any buffers or images, including relative URLs and foreign blob URLs.
+async function loadPack(url: string) {
+  if (!url.startsWith('blob:')) throw new Error('Expected a local instructor file')
+  const manager = new T.LoadingManager()
+  let failed = false
+  manager.onError = () => {
+    failed = true
+  }
+  const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder)
+  loader.register(({ json }) => {
+    for (const resource of [...(json.buffers ?? []), ...(json.images ?? [])]) {
+      if (resource.uri !== undefined && !resource.uri.startsWith('data:')) {
+        throw new Error('Embed all textures and buffers in the instructor GLB')
+      }
+    }
+    return { name: 'EmbeddedResources' }
+  })
+  const gltf = await loader.loadAsync(url)
+  // GLTFLoader can recover from bad images by dropping individual textures.
+  if (failed) {
+    disposeModel(gltf.scene)
+    throw new Error('Could not decode an instructor texture')
+  }
+  return gltf
+}
+
+function disposeModel(model: T.Group) {
+  const resources = new Set<{ dispose(): void }>()
+  const images = new Set<ImageBitmap>()
+  model.traverse((node) => {
+    if (node instanceof T.SkinnedMesh) resources.add(node.skeleton)
+    if (!(node instanceof T.Mesh)) return
+    resources.add(node.geometry)
+    for (const material of [node.material].flat()) {
+      resources.add(material)
+      for (const value of Object.values(material)) {
+        if (!(value instanceof T.Texture)) continue
+        resources.add(value)
+        if (typeof ImageBitmap !== 'undefined' && value.image instanceof ImageBitmap) images.add(value.image)
+      }
+    }
+  })
+  resources.forEach((resource) => resource.dispose())
+  images.forEach((image) => image.close())
+}
+
+function instructor(renderer: T.WebGPURenderer, { scene: model, animations }: GLTF) {
   const pose = createMotion(model, animations)
-  const scene = new T.Scene()
-  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30)
-  const controls = new OrbitControls(camera, canvas)
-  controls.enablePan = false
-  controls.enableZoom = false
-  controls.minPolarAngle = Math.PI / 3
-  controls.maxPolarAngle = Math.PI / 2 - 0.015
   const materials: Record<string, T.MeshStandardNodeMaterial> = {}
   model.traverse((o) => {
     if (!(o instanceof T.Mesh)) return
@@ -45,6 +78,54 @@ export async function loadStudio() {
       mat.visible = false
     }
   })
+  return { model, pose, materials }
+}
+
+export async function loadStudio() {
+  const renderer = new T.WebGPURenderer({ alpha: true, antialias: true })
+  const canvas = renderer.domElement
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const [gltf] = await Promise.all([loader.loadAsync(defaultPack.model), renderer.init()])
+  const resident = instructor(renderer, gltf)
+  let current = resident
+  const scene = new T.Scene()
+
+  function select(next: typeof resident) {
+    if (next === current) return
+    scene.remove(current.model)
+    current = next
+    scene.add(current.model)
+  }
+  async function prepare(url: string) {
+    const candidate = await loadPack(url)
+    try {
+      const prepared = instructor(renderer, candidate)
+      validateMotion(prepared.model, prepared.pose)
+      let disposed = false
+      return {
+        activate() {
+          if (disposed) throw new Error('Instructor is no longer available')
+          select(prepared)
+        },
+        dispose() {
+          if (disposed) return
+          if (current === prepared) select(resident)
+          disposeModel(prepared.model)
+          disposed = true
+        },
+      }
+    } catch (error) {
+      disposeModel(candidate.scene)
+      throw error
+    }
+  }
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30)
+  const controls = new OrbitControls(camera, canvas)
+  controls.enablePan = false
+  controls.enableZoom = false
+  controls.minPolarAngle = Math.PI / 3
+  controls.maxPolarAngle = Math.PI / 2 - 0.015
   const mat = new T.Mesh(
     new RoundedBoxGeometry(0.89, 0.026, 2.52, 4, 0.013),
     new T.MeshStandardMaterial({ color: 0x36333a, roughness: 0.93 }),
@@ -65,7 +146,7 @@ export async function loadStudio() {
   const fill = new T.HemisphereLight(0xfffaff, 0xffd5bc, 1.7)
   const back = new T.DirectionalLight(0xffe6c6, 2.7)
   back.position.set(1, 2, -3)
-  scene.add(key, fill, back, model, mat)
+  scene.add(key, fill, back, resident.model, mat)
   // Contact gradient underneath the mat, transparent beyond its perimeter.
   const shadowCanvas = document.createElement('canvas')
   shadowCanvas.width = 512
@@ -97,5 +178,21 @@ export async function loadStudio() {
     camera.position.set(6 * Math.sin(yaw), center + 6 * Math.tan(tilt), 6 * Math.cos(yaw))
     controls.update()
   }
-  return { canvas, model, pose, controls, materials, frame, render: () => renderer.render(scene, camera) }
+  return {
+    canvas,
+    controls,
+    frame,
+    prepare,
+    get model() {
+      return current.model
+    },
+    get pose() {
+      return current.pose
+    },
+    get materials() {
+      return current.materials
+    },
+    restore: () => select(resident),
+    render: () => renderer.render(scene, camera),
+  }
 }

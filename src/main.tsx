@@ -29,6 +29,8 @@ import { stats, type Entry } from './progress'
 import { Modal, Stepper, type PageProps } from './ui'
 import { Workouts, Progress, Locker } from './Pages'
 import { Player, unlockAudio } from './Player'
+import { packs } from './packs/registry'
+import { packSession, startPacks, usePack } from './packs/client'
 import './app.css'
 
 const tabs = { Exercises: LayoutGrid, Workouts: Dumbbell, Progress: ChartNoAxesColumn, Locker: Shirt }
@@ -48,6 +50,7 @@ function Library({
   start: (plan: Plan) => void
   add: () => void
 }) {
+  const { pack } = usePack()
   const [category, setCategory] = useState('All')
   const [query, setQuery] = useState('')
   const [seconds, setSeconds] = useState(move.defaultWorkSec)
@@ -178,7 +181,7 @@ function Library({
               }}
             >
               <div className="thumb">
-                <img src={'/moves/' + x.id + '.webp'} alt="" />
+                <img src={pack.posters[x.id]} alt="" />
                 {x === move ? (
                   <span className="selected">
                     <Check />
@@ -208,6 +211,34 @@ function Library({
           </div>
         )}
       </section>
+    </>
+  )
+}
+
+function AnimationSettings() {
+  const { pack, pending, failed } = usePack()
+  return (
+    <>
+      <label className="row pack-choice">
+        Animation set
+        <select
+          value={pending ?? pack.themeId}
+          onChange={(event) => void packSession.select(event.target.value)}
+        >
+          {packs.map(({ themeId, name }) => (
+            <option key={themeId} value={themeId}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p role="status">
+        {pending
+          ? 'Loading animation set…'
+          : failed
+            ? 'Couldn’t load that set. Using Default.'
+            : 'Returns to Default when you leave or restart the app.'}
+      </p>
     </>
   )
 }
@@ -318,6 +349,7 @@ function App() {
               {settings.sound ? 'On' : 'Off'}
             </button>
           </div>
+          {packs.length > 1 && <AnimationSettings />}
           <h3>Training safely</h3>
           <p>
             Warm up first. Start with short intervals, take extra rest and try the easier variations as
@@ -334,6 +366,8 @@ function App() {
   )
 }
 
+const stopPacks = startPacks()
+if (import.meta.hot) import.meta.hot.dispose(stopPacks)
 createRoot(document.getElementById('root')!).render(<App />)
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('/sw.js').catch(console.warn)

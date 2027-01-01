@@ -46,6 +46,8 @@ After adding the secrets, use **Actions → Prime50 → Run workflow** on main. 
 
 ## Changing the visuals
 
+The original instructor, posters and room belong to the **Default** animation set. Prime50 starts and resumes on Default, including offline. Animation sets are temporary. Workouts, bookmarks, sound preferences and earned Locker choices remain saved. Settings shows the animation selector only when another set has been registered. See [Adding an optional animation set](VISUALS.md#adding-an-optional-animation-set) for asset paths, versioning and tests.
+
 See [Editing Prime50’s visuals](VISUALS.md) to work in Blender or another 3D tool. Run `npm run export:instructor` on the original rig to bake all 12 procedural loops into an editable GLB. The app plays embedded clips by exercise ID and uses the built-in motion for any missing clips on a compatible rig. Check an edited file with `PRIME50_INSTRUCTOR=./candidate.glb npm test` before replacing the app asset.
 
 ## Extending the exercises

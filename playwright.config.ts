@@ -7,6 +7,8 @@ const localChromium = '/usr/bin/chromium'
 
 export default defineConfig({
   testDir: './e2e',
+  // The staged download fixture is served only by a local test server.
+  testIgnore: deployedURL ? '**/temporary.spec.ts' : [],
   workers: 1,
   timeout: 120_000,
   expect: { timeout: 15_000 },

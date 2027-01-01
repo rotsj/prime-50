@@ -12,12 +12,6 @@
 }
 :root {
   color-scheme: dark;
-  --accent: #ff712e;
-  --ink: #f8f8f9;
-  --gray: #a4a5ad;
-  --line: #303035;
-  --panel: #1b1b1e;
-  --light: #28282c;
   --bottom: env(safe-area-inset-bottom, 0px);
   --top: env(safe-area-inset-top, 0px);
   font:
@@ -56,9 +50,9 @@ button {
   border: none;
   padding: 0;
   transition:
-    0.18s background-color,
-    0.18s color,
-    0.18s border-color;
+    0.18s background-color var(--easing),
+    0.18s color var(--easing),
+    0.18s border-color var(--easing);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
@@ -171,7 +165,7 @@ main.wrap {
   font-weight: 720;
 }
 button.primary:hover:not(:disabled) {
-  background: #ff874d;
+  background: color-mix(in srgb, var(--accent) 85%, white);
   color: #18110e;
 }
 .orange,
@@ -265,7 +259,7 @@ nav button[aria-current]::after {
 }
 .studio {
   position: relative;
-  background: #eedbc6 url('/studio.webp') center / 100% 100% no-repeat;
+  background: #eedbc6 var(--studio-background) center / 100% 100% no-repeat;
   min-height: 480px;
   overflow: hidden;
   color: #222225;
@@ -330,7 +324,7 @@ nav button[aria-current]::after {
 .live i {
   width: 8px;
   height: 8px;
-  background: #ff6925;
+  background: var(--accent);
   border-radius: 50%;
 }
 .glass button {
@@ -409,7 +403,7 @@ body:has(dialog[open]) {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #ff8348;
+  color: color-mix(in srgb, var(--accent) 87%, white);
   font-weight: 700;
   font-size: 12px;
   text-transform: uppercase;
@@ -531,7 +525,7 @@ summary {
   list-style: none;
   font-size: 13px;
   gap: 6px;
-  color: #ff9159;
+  color: color-mix(in srgb, var(--accent) 79%, white);
   font-weight: 600;
 }
 summary::-webkit-details-marker {
@@ -641,7 +635,7 @@ details p {
   height: 100%;
   object-fit: contain;
   position: absolute;
-  transition: transform 0.28s;
+  transition: transform 0.28s var(--easing);
 }
 @media (hover: hover) {
   .exercise:hover img {
@@ -747,6 +741,8 @@ dialog .actions,
   border-bottom: 0;
 }
 .line img {
+  aspect-ratio: 1.4;
+  object-fit: contain;
   background: #ece2d7;
   width: 70px;
   border-radius: 8px;
@@ -836,8 +832,8 @@ progress {
   border-radius: 12px;
 }
 .custom button[aria-pressed='true'] {
-  border-color: #ff712e88;
-  background: #ff712e0a;
+  border-color: color-mix(in srgb, var(--accent) 53%, transparent);
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
 }
 .custom button:disabled {
   opacity: 0.75;
@@ -858,6 +854,18 @@ dialog {
   padding: 0;
   width: min(470px, 94%);
   max-height: 92dvh;
+}
+.pack-choice {
+  font-weight: 650;
+}
+.pack-choice select {
+  font: inherit;
+  max-width: 55%;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--light);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 dialog::backdrop {
   background: #000a;

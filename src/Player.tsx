@@ -1,3 +1,4 @@
+import { packSession } from './packs/client'
 import { useEffect, useRef, useState } from 'react'
 import { CircleCheck, Pause, Play, SkipForward, Volume2, VolumeX, X, Zap } from 'lucide-react'
 import { createSession, tick, togglePause, skip, type Plan } from './workout'
@@ -18,7 +19,8 @@ function beep(go: boolean) {
   if (!audio || audio.state !== 'running') return
   const tone = audio.createOscillator(),
     gain = audio.createGain()
-  tone.frequency.value = go ? 880 : 520
+  const { sound } = packSession.read().pack
+  tone.frequency.value = go ? sound.goHz : sound.tickHz
   const t = audio.currentTime
   gain.gain.setValueAtTime(0.001, t)
   gain.gain.exponentialRampToValueAtTime(0.14, t + 0.012)

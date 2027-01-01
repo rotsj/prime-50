@@ -2,7 +2,7 @@ import type { outfits } from '../progress'
 import { Timer } from 'three/webgpu'
 import type { CameraPreset, Exercise } from '../exercises'
 import { draw } from './draw'
-import { loadStudio } from './studio'
+import { loadStudio, type Studio } from './studio'
 
 export interface Preview {
   move: Exercise
@@ -12,11 +12,28 @@ export interface Preview {
   view: number
   shoes: string
 }
-let singleton: ReturnType<typeof loadStudio> | undefined
+let singleton: Promise<Studio> | undefined
+let ready: Studio | undefined
+function getStudio() {
+  return (singleton ??= loadStudio().then((studio) => {
+    ready = studio
+    return studio
+  }))
+}
+
+export async function prepareInstructor(url: string): Promise<{ activate(): void; dispose(): void }> {
+  return (await getStudio()).prepare(url)
+}
+
+export function restoreInstructor(): void {
+  ready?.restore()
+}
+
 export async function mount(host: HTMLElement, options: Preview, signal: AbortSignal) {
-  const studio = await (singleton ??= loadStudio())
+  const studio = await getStudio()
   if (signal.aborted) return
-  const { canvas, materials, controls } = studio
+  const { canvas, controls } = studio
+  let materials = studio.materials
   host.append(canvas)
   const timer = new Timer()
   timer.connect(document)
@@ -42,7 +59,7 @@ export async function mount(host: HTMLElement, options: Preview, signal: AbortSi
   controls.addEventListener('change', invalidate)
   function animate(now = performance.now()) {
     frame = requestAnimationFrame(animate)
-    if (now - rendered < 15) return
+    if (now - rendered < 15 && materials === studio.materials) return
     rendered = now
     timer.update()
     if (!visible || document.hidden || !host.clientWidth || !host.clientHeight) return
@@ -52,7 +69,10 @@ export async function mount(host: HTMLElement, options: Preview, signal: AbortSi
       refit = true
     }
     if (camera !== last?.camera || options.view !== last?.view) refit = true
-    if (outfit !== last?.outfit || shoes !== last?.shoes) {
+    // A staged model can become active while paused. Reapply the Locker
+    // and redraw at the current phase without resetting the orbit camera.
+    if (materials !== studio.materials || outfit !== last?.outfit || shoes !== last?.shoes) {
+      materials = studio.materials
       materials.Top?.color.set(outfit.color)
       if (materials.Tank) materials.Tank.visible = outfit.tank
       materials.Tank?.color.set(outfit.color)

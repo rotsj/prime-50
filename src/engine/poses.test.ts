@@ -1,20 +1,18 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { Object3D, SkinnedMesh, Vector3 } from 'three/webgpu'
+import { Mesh, Object3D, SkinnedMesh, Vector3 } from 'three/webgpu'
 import { testInstructor } from './testInstructor'
 import { exercises } from '../exercises'
+import { defaultPack, packs } from '../packs/registry'
 import { createRig, poses } from './poses'
 
 const { model, sample, position, baked } = await testInstructor()
 const bones: Object3D[] = []
-const meshes: SkinnedMesh[] = []
 
 beforeAll(() => {
   model.traverse((node) => {
     if (node.type === 'Bone') bones.push(node)
-    if (node instanceof SkinnedMesh) meshes.push(node)
   })
   expect(bones.length).toBeGreaterThan(0)
-  expect(meshes.length).toBeGreaterThan(0)
 })
 
 it('maps each stable ID to one animation and supplies coaching and timing', () => {
@@ -62,13 +60,31 @@ describe.each(exercises)('$name', (move) => {
       sample(move.id === 'dead-bug' ? 'squat' : 'dead-bug', 0.25)
     }
   })
+})
 
-  it('keeps the skinned mesh above the mat and within its vertical framing', () => {
+// Check each distinct rig once even when several themes share a character.
+for (const path of new Set(packs.map((pack) => pack.model))) {
+  const rig = path === defaultPack.model ? { model, sample } : await testInstructor('public' + path)
+  const meshes: SkinnedMesh[] = []
+  let draws = 2 // mat and floor shadow
+  rig.model.traverseVisible((node) => {
+    if (node instanceof SkinnedMesh) meshes.push(node)
+    if (node instanceof Mesh) {
+      // The key light also draws each shadow caster. Budget for an equipped tank.
+      for (const material of [node.material].flat()) draws += material.name === 'Tank' ? 1 : 2
+    }
+  })
+  it(path + ' fits the mobile draw call budget', () => {
+    expect(meshes.length).toBeGreaterThan(0)
+    expect(draws).toBeLessThanOrEqual(15)
+  })
+  it.each(exercises)(path + ' keeps $name on the mat and inside the camera frame', (move) => {
     const point = new Vector3()
     let lowest = Infinity
     let highest = -Infinity
+    let radiusSquared = 0
     for (let frame = 0; frame < 8; frame++) {
-      sample(move.id, frame / 8)
+      rig.sample(move.id, frame / 8)
       for (const mesh of meshes) {
         const positions = mesh.geometry.attributes.position
         for (let i = 0; i < positions.count; i++) {
@@ -76,6 +92,7 @@ describe.each(exercises)('$name', (move) => {
           mesh.applyBoneTransform(i, point).applyMatrix4(mesh.matrixWorld)
           lowest = Math.min(lowest, point.y)
           highest = Math.max(highest, point.y)
+          radiusSquared = Math.max(radiusSquared, point.x ** 2 + point.z ** 2)
         }
       }
     }
@@ -83,8 +100,10 @@ describe.each(exercises)('$name', (move) => {
     expect(lowest).toBeGreaterThan(-0.001)
     expect(lowest).toBeLessThan(0.006)
     expect(highest).toBeLessThan(move.frameHeight + 0.02)
+    // Minimum orthographic width from draw.ts, including all orbit angles.
+    expect(radiusSquared).toBeLessThan((move.frameHeight < 1.3 ? 1.4 : 1.16) ** 2)
   })
-})
+}
 
 it.each([
   ['push-up', 'Hand', 0.022],
