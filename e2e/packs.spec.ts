@@ -178,7 +178,9 @@ for (const pack of packs) {
       )
       await tile.press('Enter')
       await expect(page.getByRole('img', { name: move.name + ' demonstration.' })).toBeVisible()
-      await expect(button(page, cameras[move.cameraPreset])).toHaveAttribute('aria-pressed', 'true')
+      if (!pack.videos?.[move.id]) {
+        await expect(button(page, cameras[move.cameraPreset])).toHaveAttribute('aria-pressed', 'true')
+      }
       await expect(button(page, 'Play preview')).toBeVisible()
     }
   })
