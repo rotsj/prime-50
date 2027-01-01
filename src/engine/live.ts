@@ -53,11 +53,11 @@ export async function mount(host: HTMLElement, options: Preview, signal: AbortSi
     }
     if (camera !== last?.camera || options.view !== last?.view) refit = true
     if (outfit !== last?.outfit || shoes !== last?.shoes) {
-      materials.Top.color.set(outfit.color)
-      materials.Tank.visible = outfit.tank
-      materials.Tank.color.set(outfit.color)
-      materials.Leggings.color.set(outfit.leggings)
-      materials.Shoes.color.set(shoes)
+      materials.Top?.color.set(outfit.color)
+      if (materials.Tank) materials.Tank.visible = outfit.tank
+      materials.Tank?.color.set(outfit.color)
+      materials.Leggings?.color.set(outfit.leggings)
+      materials.Shoes?.color.set(shoes)
       dirty = true
     }
     if (!speed && !dirty && !refit) return

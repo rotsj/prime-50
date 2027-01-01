@@ -229,33 +229,39 @@ const wave = (phase: number) => sin(2 * PI * phase)
 const lunge: Pose = (rig, phase) => {
   const offside = phase < 0.5 ? -1 : 1
   const travel = 1 - Math.abs(((phase * 4) % 2) - 1)
-  const step = smooth(0, 0.84, travel)
-  const depth = smooth(0.14, 0.91, travel)
-  // Move the centre of mass back between the feet as the knees bend.
-  const height = 0.933 - 0.085 * step - 0.242 * depth
-  const z = 0.32 - 0.295 * step - 0.047 * depth
-  rig.body(height, z, 0.19 * depth, 0.035 * depth, 0.13 * wave(2 * phase), 0.115 * depth)
+  // Plant the rear toes before the bottom of the descent. A shorter stride
+  // lets the rear knee drop below the hip with the front shin nearly upright.
+  const step = smooth(0, 0.63, travel)
+  const depth = smooth(0.15, 0.95, travel)
+  const height = 0.933 - 0.126 * step - 0.247 * depth
+  const z = 0.34 - 0.234 * step - 0.171 * depth
+  rig.body(height, z, 0.23 * depth, 0.035 * depth, 0.13 * wave(2 * phase), 0.16 * depth)
   for (const side of sides) {
     if (side === offside) {
-      rig.planted(side, 0.133, 0.452 - 1.156 * step, step, 0.078 * sin(PI * step))
-    } else rig.planted(side, 0.133, 0.452)
+      rig.planted(side, 0.129, 0.472 - 1.08 * step, 1.31 * step, 0.09 * sin(PI * step), 0.096 * (1 - step))
+    } else rig.planted(side, 0.129, 0.472, 0, 0, 0.096)
     rig.arm(side, 0.147, height + 0.087, z - 0.063, 0.51, 0, -1, -1.36)
   }
 }
 
 const squat: Pose = (rig, phase) => {
   const depth = pulse(phase)
+  // Sweep the thigh toward horizontal as the shin inclines. An arc keeps the
+  // knees moving forward over the toes throughout descent.
+  const thigh = 0.13 + 1.32 * depth
+  const shin = 0.12 + 0.21 * depth
+  const balance = sin(halfPi * depth)
   rig.body(
-    0.921 - 0.368 * depth,
-    0.01 - 0.328 * depth,
-    0.68 * depth,
-    0.17 * depth,
+    0.0855 + 0.42 * cos(shin) + (0.431 - 0.014 * depth) * cos(thigh),
+    0.42 * sin(shin) - 0.419 * sin(thigh),
+    0.68 * balance,
+    0.17 * balance,
     0.14 * wave(phase),
-    0.6 * depth,
+    0.6 * balance,
   )
   for (const side of sides) {
-    rig.planted(side, 0.225, 0.161, 0, 0, 0.42, 0.17)
-    rig.reach(side, -1.53 * depth, 0.09 * (1 - depth), 0.15)
+    rig.planted(side, 0.196, 0.132, 0, 0, 0.308 + 0.14 * (1 - depth), 0.185)
+    rig.reach(side, -1.53 * balance, 0.09 * (1 - balance), 0.15)
   }
 }
 
@@ -289,10 +295,14 @@ const plank: Pose = (rig, phase) => {
 function pushUp(kneeling: boolean): Pose {
   return (rig, phase) => {
     const drop = pulse(phase)
-    const pitch = kneeling ? 0.967 + 0.38 * drop : 1.268 + 0.237 * drop
-    const baseY = kneeling ? 0.065 : 0.174
-    const baseZ = kneeling ? -0.351 : -0.767
-    const length = kneeling ? 0.435 : 0.854
+    // Pivot about fixed knees, or roll forward over planted toes. This lets
+    // the elbows track back while keeping the forearms close to vertical.
+    const roll = 0.97 + 0.57 * drop
+    const baseY = kneeling ? 0.057 : 0.0425 + 0.043 * cos(roll) + 0.132 * sin(roll)
+    const baseZ = kneeling ? -0.351 : -0.813 + 0.043 * sin(roll) - 0.132 * cos(roll)
+    const length = kneeling ? 0.435 : 0.8549
+    const shoulderY = 0.544 - 0.299 * drop
+    const pitch = Math.acos((shoulderY - baseY) / (length + 0.428))
     rig.body(
       baseY + length * cos(pitch),
       baseZ + length * sin(pitch),
@@ -302,28 +312,33 @@ function pushUp(kneeling: boolean): Pose {
     )
     for (const side of sides) {
       // The pole points down, toward the mat, for a prone knee.
-      if (kneeling) rig.leg(side, 0.095, 0.176, -0.757, 1.52, 0, -1, 0, 0)
-      else rig.leg(side, 0.095, baseY, baseZ, 1.59, 0, -1, 0, 0)
-      rig.arm(side, 0.268, 0.022, kneeling ? 0.373 : 0.425, 0.71, 0, -1, -halfPi, true)
+      if (kneeling) {
+        const ankleZ = baseZ - Math.sqrt(0.42 ** 2 - (0.176 - baseY) ** 2)
+        rig.leg(side, 0.095, 0.176, ankleZ, 1.52, 0, -1, 0, 0)
+      } else rig.leg(side, 0.095, baseY, baseZ, roll, 0, -1, 0, 0)
+      rig.arm(side, 0.308, 0.022, kneeling ? 0.298 : 0.314, 0.64, 0, -1, -halfPi, true)
     }
   }
 }
 
 const bridge: Pose = (rig, phase) => {
   const rise = pulse(phase)
-  const slope = 0.735 * rise
+  // Roll onto the shoulder blades. At full extension the shoulders,
+  // hips and knees form a line with both shins vertical.
+  const shoulderY = 0.088 - 0.012 * rise
+  const slope = 0.11 + 0.41 * rise
   rig.body(
-    0.157 + 0.428 * sin(slope),
+    shoulderY + 0.428 * sin(slope),
     -0.286 + 0.428 * cos(slope),
     -halfPi - slope,
-    -halfPi,
+    -halfPi + 0.435 + 0.12 * rise,
     0,
     -halfPi - slope,
     true,
   )
   for (const side of sides) {
-    rig.leg(side, 0.134, 0.0852, 0.549, 0, 0, 1)
-    rig.arm(side, 0.266, 0.022, 0.228, 1, -0.1, 0, -halfPi, true)
+    rig.leg(side, 0.124, 0.0852, 0.464, 0, 0, 1)
+    rig.arm(side, 0.266, 0.022, 0.232, 1, 0.56, 0, -halfPi, true)
   }
 }
 
@@ -334,11 +349,15 @@ const jack: Pose = (rig, phase) => {
   const open = smooth(0.3, 0.7, travel)
   const jump = max(0, 1 - ((travel - 0.5) / 0.2) ** 2)
   const bend = 1 - smooth(0, 0.3, Math.min(travel, 1 - travel))
-  const width = 0.101 + 0.293 * open
-  const height = 0.0855 + Math.sqrt(0.85 ** 2 - (width - 0.095) ** 2)
-  rig.body(height - 0.043 * bend + 0.103 * jump, 0, 0.04 * bend, 0, 0.11 * wave(phase * 2))
+  // Interpolate the takeoff/landing heights linearly so the hip follows a
+  // ballistic arc even as the legs spread. Keep the shoes on the 89 cm mat.
+  const flight = Math.min(1, max(0, (travel - 0.3) / 0.4))
+  const width = 0.095 + 0.24 * open
+  const reach = Math.sqrt(0.85 ** 2 - (width - 0.095) ** 2)
+  const hip = 0.9355 - (0.85 - Math.sqrt(0.85 ** 2 - 0.24 ** 2)) * flight + 0.104 * jump
+  rig.body(hip - 0.043 * bend, 0, 0.04 * bend, 0, 0.11 * wave(phase * 2))
   for (const side of sides) {
-    rig.leg(side, width, 0.0855 + 0.103 * jump, 0, 0.21 * jump, 1, 0, 0.4)
+    rig.leg(side, width, hip - reach, 0, 0.21 * jump, 1, 0, 0.06 + 1.1 * open, 0.21 * jump, 0.24 * open)
     rig.reach(side, 0, 0.1 + 2.96 * pulse(phase), 0.08)
   }
 }
@@ -346,11 +365,13 @@ const jack: Pose = (rig, phase) => {
 const deadBug: Pose = (rig, phase) => {
   const reach = pulse(phase * 2)
   const active = phase < 0.5 ? -1 : 1
-  rig.body(0.157, 0.095, -halfPi, -halfPi, 0, -halfPi, true)
+  // Rest the pelvis and upper back on the mat throughout the reach.
+  const hipY = 0.135
+  rig.body(hipY, 0.095, -halfPi - 0.11, -halfPi + 0.435, 0, -halfPi - 0.11, true)
   for (const side of sides) {
     const amount = side === active ? reach : 0
     const thigh = halfPi * (1 - amount * 0.93)
-    rig.leg(side, 0.095, 0.145 + 0.435 * sin(thigh), 0.515 + 0.435 * cos(thigh), -1.14, 0, 1)
+    rig.leg(side, 0.095, hipY + 0.435 * sin(thigh), 0.515 + 0.435 * cos(thigh), -1.14, 0, 1)
     rig.reach(side, -PI - (side === active ? 0 : 1.44 * reach), 0.075)
   }
 }
@@ -358,12 +379,16 @@ const deadBug: Pose = (rig, phase) => {
 const birdDog: Pose = (rig, phase) => {
   const reach = pulse(phase * 2)
   const active = phase < 0.5 ? -1 : 1
-  rig.body(0.497, -0.164, 1.411, 1.409, 0.035 + 0.062 * wave(phase * 2))
+  const kneeY = 0.044
+  const hipY = kneeY + 0.435
+  const restingShin = -Math.asin((0.176 - kneeY) / 0.42)
+  const pitch = Math.acos((0.565 - hipY) / 0.428)
+  rig.body(hipY, -0.164, pitch, 1.409, 0.035 + 0.062 * wave(phase * 2))
   for (const side of sides) {
     const amount = side === active ? reach : 0
     const thigh = amount * 1.55
-    const shin = -0.274 * (1 - amount) - 0.22 * sin(PI * amount)
-    const y = 0.497 - 0.435 * cos(thigh) - 0.42 * sin(shin)
+    const shin = restingShin * (1 - amount) - 0.22 * sin(PI * amount)
+    const y = hipY - 0.435 * cos(thigh) - 0.42 * sin(shin)
     const z = -0.164 - 0.435 * sin(thigh) - 0.42 * cos(shin)
     rig.leg(side, 0.095, y, z, 1.53 + 1.18 * amount, 0, -1, 0, 2.71 * amount)
     const lift = side === active ? 0 : reach
@@ -376,9 +401,15 @@ const birdDog: Pose = (rig, phase) => {
 
 const calfRaise: Pose = (rig, phase) => {
   const lift = pulse(phase)
-  rig.body(0.936 + 0.062 * lift, 0.112 * lift, 0.022, 0, 0.08 * wave(phase))
+  // Roll around the ball of the foot without pumping the knees for height.
+  const pitch = 0.56 * lift
+  const z = 0.112 * lift
+  const ankleY = 0.0425 + 0.043 * cos(pitch) + 0.132 * sin(pitch)
+  const ankleZ = 0.132 + 0.043 * sin(pitch) - 0.132 * cos(pitch)
+  const height = ankleY + Math.sqrt(0.852 ** 2 - 0.05 ** 2 - (z - ankleZ) ** 2)
+  rig.body(height, z, 0.022, 0, 0.08 * wave(phase))
   for (const side of sides) {
-    rig.planted(side, 0.145, 0.132, 0.56 * lift)
+    rig.planted(side, 0.145, 0.132, pitch)
     rig.reach(side, 0.04, 0.105, 0.145)
   }
 }
@@ -393,16 +424,18 @@ const circles: Pose = (rig, phase) => {
 
 const hinge: Pose = (rig, phase) => {
   const depth = pulse(phase)
+  // Hinge over soft knees, finishing with vertical shins.
+  const thigh = 0.13 + 0.47 * depth
   rig.body(
-    0.932 - 0.068 * depth,
-    -0.302 * depth,
+    0.503 + 0.43 * cos(thigh),
+    0.056 * (1 - depth) - 0.43 * sin(thigh),
     1.12 * depth,
     0.89 * depth,
     0.22 * wave(phase),
     1.04 * depth,
   )
   for (const side of sides) {
-    rig.planted(side, 0.154, 0.132)
+    rig.planted(side, 0.154, 0.132, 0, 0, 0.156)
     rig.reach(side, 0.055, 0.09, 0.13)
   }
 }

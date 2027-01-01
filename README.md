@@ -44,6 +44,10 @@ The **Prime50** GitHub Actions workflow verifies pull requests, pushes to main a
 
 After adding the secrets, use **Actions → Prime50 → Run workflow** on main. The deployment job creates the Direct Upload Pages project `prime-50` if missing and deploys the tested artifact with Wrangler. After publishing, the workflow waits for the production URL to serve the tested service worker, then repeats the browser checks against that URL. Use a single deployment path to avoid duplicate builds. No Pages Functions, Workers, KV or database are required. The build outputs static files at the site root with a versioned offline cache and `_headers`. The app and service worker expect a root URL.
 
+## Changing the visuals
+
+See [Editing Prime50’s visuals](VISUALS.md) to work in Blender or another 3D tool. Run `npm run export:instructor` on the original rig to bake all 12 procedural loops into an editable GLB. The app plays embedded clips by exercise ID and uses the built-in motion for any missing clips on a compatible rig. Check an edited file with `PRIME50_INSTRUCTOR=./candidate.glb npm test` before replacing the app asset.
+
 ## Extending the exercises
 
 1. Add a stable ID to `src/exercises.ts`, with category, timing, coaching, camera preset, preview phase and maximum standing or floor height. The UI derives filters from the registry.

@@ -1,43 +1,25 @@
-import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Object3D, SkinnedMesh, Vector3 } from 'three/webgpu'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { testInstructor } from './testInstructor'
 import { exercises } from '../exercises'
-import { createRig, poses, type Rig } from './poses'
+import { createRig, poses } from './poses'
 
-let model: Object3D
-let rig: Rig
+const { model, sample, position, baked } = await testInstructor()
 const bones: Object3D[] = []
 const meshes: SkinnedMesh[] = []
 
-beforeAll(async () => {
-  // Exercise the shipped skeleton, skin weights and floor offsets together.
-  const bytes = readFileSync('public/instructor.glb')
-  const gltf = await new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .parseAsync(Uint8Array.from(bytes).buffer, '')
-  model = gltf.scene
+beforeAll(() => {
   model.traverse((node) => {
     if (node.type === 'Bone') bones.push(node)
     if (node instanceof SkinnedMesh) meshes.push(node)
   })
   expect(bones.length).toBeGreaterThan(0)
   expect(meshes.length).toBeGreaterThan(0)
-  rig = createRig(model)
 })
-
-function sample(id: string, phase: number) {
-  poses[id](rig, phase)
-  model.updateMatrixWorld(true)
-}
-
-function position(name: string) {
-  return model.getObjectByName(name)!.getWorldPosition(new Vector3())
-}
 
 it('maps each stable ID to one animation and supplies coaching and timing', () => {
   expect(exercises.map((move) => move.id).sort()).toEqual(Object.keys(poses).sort())
+  for (const name of baked) expect(Object.hasOwn(poses, name), 'Unknown exercise clip ' + name).toBe(true)
   for (const move of exercises) {
     expect(move.cues).toHaveLength(3)
     expect([...move.cues, move.easier].every((text) => text.trim())).toBe(true)
@@ -117,7 +99,7 @@ it.each([
     expect(anchor.y).toBeCloseTo(height, 4)
     for (let frame = 1; frame <= 32; frame++) {
       sample(id, frame / 32)
-      expect(position(side + joint).distanceTo(anchor)).toBeLessThan(1e-5)
+      expect(position(side + joint).distanceTo(anchor)).toBeLessThan(baked.has(id) ? 5e-5 : 1e-5)
     }
   }
 })

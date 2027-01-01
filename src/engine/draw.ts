@@ -1,9 +1,7 @@
 import type { Studio } from './studio'
 import type { Exercise, CameraPreset } from '../exercises'
-import { createRig, poses } from './poses'
 
 const angles = { side: -1.46, front: 0, threeQuarter: -0.8 }
-const rigs = new WeakMap<Studio, ReturnType<typeof createRig>>()
 export function draw(
   studio: Studio,
   move: Exercise,
@@ -15,8 +13,7 @@ export function draw(
   refit = true,
   dt = 0,
 ) {
-  if (!rigs.has(studio)) rigs.set(studio, createRig(studio.model))
-  poses[move.id](rigs.get(studio)!, phase, dt)
+  studio.pose(move.id, phase, dt)
   if (refit) {
     const floor = move.frameHeight < 1.3
     const tilt = floor ? 0.23 : thumb ? 0.14 : 0.108

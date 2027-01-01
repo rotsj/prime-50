@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { createMotion } from './motion'
 import { normalView, positionViewDirection, color, float } from 'three/tsl'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -12,7 +13,11 @@ export async function loadStudio() {
   const canvas = renderer.domElement
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const [{ scene: model }] = await Promise.all([loader.loadAsync('/instructor.glb'), renderer.init()])
+  const [{ scene: model, animations }] = await Promise.all([
+    loader.loadAsync('/instructor.glb'),
+    renderer.init(),
+  ])
+  const pose = createMotion(model, animations)
   const scene = new T.Scene()
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30)
   const controls = new OrbitControls(camera, canvas)
@@ -24,13 +29,8 @@ export async function loadStudio() {
   model.traverse((o) => {
     if (!(o instanceof T.Mesh)) return
     o.frustumCulled = false
-    const base: T.MeshStandardMaterial = o.material
-    const mat = new T.MeshStandardNodeMaterial()
-    mat.color.copy(base.color)
-    mat.roughness = base.roughness
-    mat.vertexColors = base.vertexColors
-    mat.side = base.side
-    mat.name = base.name
+    // Keep imported PBR properties, including textures and alpha masks.
+    const mat = renderer.library.fromMaterial(o.material) as T.MeshStandardNodeMaterial
     // A soft warm rim keeps the edge of the fabric readable in profile.
     if (['Top', 'Leggings', 'Accent', 'Hair'].includes(mat.name)) {
       const rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(4)
@@ -39,7 +39,11 @@ export async function loadStudio() {
     o.material = mat
     materials[mat.name] = mat
     o.castShadow = mat.name !== 'Tank'
-    if (mat.name === 'Tank') mat.visible = false
+    if (mat.name === 'Tank') {
+      // The editor export masks the optional layer until the Locker equips it.
+      mat.opacity = 1
+      mat.visible = false
+    }
   })
   const mat = new T.Mesh(
     new RoundedBoxGeometry(0.89, 0.026, 2.52, 4, 0.013),
@@ -93,5 +97,5 @@ export async function loadStudio() {
     camera.position.set(6 * Math.sin(yaw), center + 6 * Math.tan(tilt), 6 * Math.cos(yaw))
     controls.update()
   }
-  return { canvas, model, controls, materials, frame, render: () => renderer.render(scene, camera) }
+  return { canvas, model, pose, controls, materials, frame, render: () => renderer.render(scene, camera) }
 }

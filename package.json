@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run src",
     "test:e2e": "playwright test",
+    "export:instructor": "node tools/export-instructor.mjs",
     "check": "npm test && npm run build && npm run test:e2e"
   },
   "dependencies": {

@@ -8,3 +8,5 @@ test-results/
 .DS_Store
 *.pyc
 instructor.raw.glb
+/Prime50-instructor.glb
+/Prime50-instructor.blend*

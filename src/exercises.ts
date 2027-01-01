@@ -29,8 +29,8 @@ export const exercises: Exercise[] = [
     defaultWorkSec: 30,
     defaultRestSec: 15,
     cues: [
-      'Step back and land on the ball of your foot.',
-      'Keep your front knee in line with your toes.',
+      'Step back onto the ball of one foot.',
+      'Keep your front heel down as you lower your back knee.',
       'Push through your front foot and switch sides.',
     ],
     easier: 'Hold a sturdy chair and take a shorter step back.',
@@ -46,8 +46,8 @@ export const exercises: Exercise[] = [
     defaultWorkSec: 40,
     defaultRestSec: 20,
     cues: [
-      'Set your feet just wider than your hips.',
-      'Sit back and keep both heels down.',
+      'Stand with feet just wider than your hips.',
+      'Sit back, heels down and knees tracking over toes.',
       'Press the floor away to stand tall.',
     ],
     easier: 'Sit down on a firm chair and stand back up.',
@@ -82,8 +82,8 @@ export const exercises: Exercise[] = [
     defaultRestSec: 20,
     cues: [
       'Lie on your back with knees bent and feet flat.',
-      'Squeeze your glutes to lift your hips.',
-      'Keep your ribs down as you lower slowly.',
+      'Lift until shoulders, hips and knees line up.',
+      'Keep your ribs down and lower slowly.',
     ],
     easier: 'Lift only a few inches, then lower with control.',
     cameraPreset: 'side',
@@ -119,7 +119,7 @@ export const exercises: Exercise[] = [
     cues: [
       'Start tall with soft knees.',
       'Jump your feet apart as you raise your arms.',
-      'Land gently and spring back to centre.',
+      'Land with soft knees and spring back to centre.',
     ],
     easier: 'Step one foot out at a time and lift your arms to shoulder height.',
     cameraPreset: 'front',
@@ -136,7 +136,7 @@ export const exercises: Exercise[] = [
     cues: [
       'Lie back with knees over hips and arms up.',
       'Reach one arm back and the opposite leg out.',
-      'Keep your lower back still and switch sides.',
+      'Keep your lower back against the mat as you switch.',
     ],
     easier: 'Keep both arms up and tap one heel down at a time.',
     cameraPreset: 'side',
@@ -151,8 +151,8 @@ export const exercises: Exercise[] = [
     defaultWorkSec: 40,
     defaultRestSec: 20,
     cues: [
-      'Start on hands and knees with a long spine.',
-      'Reach one arm and the opposite leg out.',
+      'Place hands under shoulders and knees under hips.',
+      'Reach one arm and the opposite leg in line with your back.',
       'Keep your hips level as you switch sides.',
     ],
     easier: 'Keep both palms down and slide one foot back on the mat.',
@@ -168,7 +168,7 @@ export const exercises: Exercise[] = [
     defaultWorkSec: 40,
     defaultRestSec: 15,
     cues: [
-      'Stand with your feet hip-width apart.',
+      'Stand hip-width apart with knees slightly bent.',
       'Rise evenly onto the balls of both feet.',
       'Pause at the top and lower slowly.',
     ],
@@ -187,7 +187,7 @@ export const exercises: Exercise[] = [
     cues: [
       'Rest your knees on a padded mat.',
       'Keep a straight line from knees to head.',
-      'Lower your chest and press back up.',
+      'Bend your elbows back, lower your chest and press up.',
     ],
     easier: 'Try a standing push-up against a wall.',
     cameraPreset: 'threeQuarter',
@@ -220,7 +220,7 @@ export const exercises: Exercise[] = [
     defaultRestSec: 15,
     cues: [
       'Soften your knees and stand tall.',
-      'Send your hips back with a long spine.',
+      'Push your hips back, keeping shins nearly vertical.',
       'Squeeze your glutes to rise.',
     ],
     easier: 'Stand a few inches from a wall and tap it with your hips.',
