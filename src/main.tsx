@@ -215,8 +215,9 @@ function Library({
   )
 }
 
-function AnimationSettings() {
+function AnimationSettings({ unlocked }: { unlocked: boolean }) {
   const { pack, pending, failed } = usePack()
+  const visible = unlocked ? packs : packs.filter((p) => p.themeId !== 'private-afterhours')
   return (
     <>
       <label className="row pack-choice">
@@ -225,7 +226,7 @@ function AnimationSettings() {
           value={pending ?? pack.themeId}
           onChange={(event) => void packSession.select(event.target.value)}
         >
-          {packs.map(({ themeId, name }) => (
+          {visible.map(({ themeId, name }) => (
             <option key={themeId} value={themeId}>
               {name}
             </option>
@@ -254,6 +255,8 @@ function App() {
   const [move, setMove] = useState(exercises[0])
   const [session, setSession] = useState<Plan>()
   const [prefs, setPrefs] = useState(false)
+  const [nsfwUnlocked, setNsfwUnlocked] = useState(() => localStorage.getItem('prime50.nsfw') === '1')
+  const [tapCount, setTapCount] = useState(0)
   const [storageOK, setStorageOK] = useState(true)
   const { streak, xp } = stats(settings.history)
   useEffect(() => setStorageOK(save(settings)), [settings])
@@ -349,7 +352,7 @@ function App() {
               {settings.sound ? 'On' : 'Off'}
             </button>
           </div>
-          {packs.length > 1 && <AnimationSettings />}
+          {packs.length > 1 && <AnimationSettings unlocked={nsfwUnlocked} />}
           <h3>Training safely</h3>
           <p>
             Warm up first. Start with short intervals, take extra rest and try the easier variations as
@@ -359,6 +362,20 @@ function App() {
           <p>
             Workouts and progress are saved in this browser. Clearing site data removes them. In Safari, use
             Share → Add to Home Screen to install Prime50.
+          </p>
+          <p
+            style={{ fontSize: '0.75rem', opacity: 0.5, textAlign: 'center', marginTop: '1.5rem', cursor: 'pointer' }}
+            onClick={() => {
+              const next = tapCount + 1
+              setTapCount(next)
+              if (next >= 5) {
+                localStorage.setItem('prime50.nsfw', '1')
+                setNsfwUnlocked(true)
+                setTapCount(0)
+              }
+            }}
+          >
+            Prime50 v1.0.0
           </p>
         </Modal>
       )}

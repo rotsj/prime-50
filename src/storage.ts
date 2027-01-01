@@ -5,10 +5,11 @@ export type Settings = {
   plan: Plan
   goal: number
   history: Entry[]
-  outfit: string
-  shoes: string
+  outfit: string // legacy, kept for migration
+  shoes: string // legacy
   sound: boolean
   favorites: string[]
+  equippedByTheme: Record<string, Record<string, string>>
 }
 
 export const STORAGE_KEY = 'prime50.v1'
@@ -43,14 +44,28 @@ export function load(defaultPlan: Plan, validIds: readonly string[]): Settings {
   const { xp } = stats(history)
   const plan = data.plan
   const goal = data.goal
+
+  // Migrate legacy outfit/shoes into equippedByTheme.default
+  let equippedByTheme: Record<string, Record<string, string>> = {}
+  if (data.equippedByTheme && typeof data.equippedByTheme === 'object') {
+    equippedByTheme = data.equippedByTheme as any
+  }
+  if (!equippedByTheme.default) {
+    equippedByTheme.default = {
+      outfit: outfits.find((item) => item.id === data.outfit && xp >= item.xp)?.id ?? 'orange',
+      shoes: shoes.find((item) => item.id === data.shoes && xp >= item.xp)?.id ?? 'orange',
+    }
+  }
+
   return {
     history,
     favorites: Array.isArray(data.favorites) ? validIds.filter((id) => data.favorites!.includes(id)) : [],
     plan: isPlan(plan) && plan.selectedIds.every((id) => validIds.includes(id)) ? plan : defaultPlan,
     goal: typeof goal === 'number' && Number.isInteger(goal) && goal >= 1 && goal <= 7 ? goal : 3,
-    outfit: outfits.find((item) => item.id === data.outfit && xp >= item.xp)?.id ?? 'orange',
-    shoes: shoes.find((item) => item.id === data.shoes && xp >= item.xp)?.id ?? 'orange',
+    outfit: equippedByTheme.default.outfit,
+    shoes: equippedByTheme.default.shoes,
     sound: typeof data.sound === 'boolean' ? data.sound : true,
+    equippedByTheme,
   }
 }
 

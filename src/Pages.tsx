@@ -16,7 +16,8 @@ import {
 } from 'lucide-react'
 import { exercises, type Exercise } from './exercises'
 import { duration, presets, type Plan } from './workout'
-import { outfits, shoes, stats, XP_PER_LEVEL } from './progress'
+import { stats, XP_PER_LEVEL } from './progress'
+import { getCatalog, resolveEquipped } from './rewards'
 import { clock, lookup, Modal, Stepper, type PageProps } from './ui'
 import { StudioView } from './StudioView'
 
@@ -292,6 +293,17 @@ export function Progress({ settings: { history, goal }, update }: PageProps) {
 
 export function Locker({ settings, update, move }: PageProps & { move: Exercise }) {
   const { xp, level } = stats(settings.history)
+  const { pack } = usePack()
+  const catalog = getCatalog(pack.themeId)
+  const equipped = settings.equippedByTheme[pack.themeId] ?? {}
+  const resolved = resolveEquipped(pack.themeId, equipped, xp)
+
+  function equip(slotId: string, itemId: string) {
+    const next = { ...settings.equippedByTheme }
+    next[pack.themeId] = { ...(next[pack.themeId] ?? {}), [slotId]: itemId }
+    update({ equippedByTheme: next, outfit: next.default?.outfit ?? settings.outfit, shoes: next.default?.shoes ?? settings.shoes })
+  }
+
   return (
     <div className="subpage">
       <h1>Locker</h1>
@@ -310,24 +322,23 @@ export function Locker({ settings, update, move }: PageProps & { move: Exercise 
             {XP_PER_LEVEL - (xp % XP_PER_LEVEL)} XP to level {level + 1}. Finish timed exercises to unlock new
             gear.
           </p>
-          {(['outfit', 'shoes'] as const).map((slot) => (
-            <section className="custom" key={slot}>
-              <h3>{slot === 'outfit' ? 'Training outfit' : 'Shoes'}</h3>
+          {catalog.map((slot) => (
+            <section className="custom" key={slot.id}>
+              <h3>{slot.label}</h3>
               <div>
-                {(slot === 'outfit' ? outfits : shoes).map((item) => (
+                {slot.items.map((item) => (
                   <button
                     key={item.id}
-                    aria-pressed={settings[slot] === item.id}
+                    aria-pressed={resolved[slot.id]?.id === item.id}
                     disabled={item.xp > xp}
-                    onClick={() => update({ [slot]: item.id })}
+                    onClick={() => equip(slot.id, item.id)}
                   >
-                    <i style={{ background: item.color }}>
-                      {item.xp > xp ? <Lock /> : settings[slot] === item.id && <Check />}
+                    <i style={{ background: item.colors?.Top || item.colors?.Shoes || '#888' }}>
+                      {item.xp > xp ? <Lock /> : resolved[slot.id]?.id === item.id && <Check />}
                     </i>
                     {item.name}
-                    {'tank' in item && item.tank ? ' tank' : ''}
                     <small>
-                      {item.xp > xp ? item.xp + ' XP' : settings[slot] === item.id ? 'Equipped' : 'Available'}
+                      {item.xp > xp ? item.xp + ' XP' : resolved[slot.id]?.id === item.id ? 'Equipped' : 'Available'}
                     </small>
                   </button>
                 ))}

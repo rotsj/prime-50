@@ -1,7 +1,5 @@
 import { exercises } from '../exercises'
 
-// The built-in files keep their original URLs for installed PWAs. The service
-// worker versions the whole base snapshot by content hash.
 export const defaultPack = {
   themeId: 'default',
   name: 'Default',
@@ -79,7 +77,33 @@ export function definePack(theme: Theme): Pack {
   }
 }
 
-export const packs: readonly Pack[] = [defaultPack]
+const privatePersona: Persona = {
+  personaId: 'private-instructor',
+  version: 1,
+  // Inherit default model; posters are custom spicy stills
+  posters: Object.fromEntries(exercises.map(({ id }) => [id, 'moves/' + id + '.webp'])),
+}
+
+const privatePack = definePack({
+  themeId: 'private-afterhours',
+  name: 'Coach Laura',
+  version: 1,
+  persona: privatePersona,
+  studio: 'room.webp',
+  tokens: {
+    accent: '#ff4d6d',
+    panel: '#1a0a12',
+    light: '#2a1218',
+    ink: '#fce4ec',
+    easing: 'ease-out',
+  },
+  sound: { tickHz: 420, goHz: 720 },
+})
+
+// The built-in files keep their original URLs for installed PWAs. The service
+// worker versions the whole base snapshot by content hash.
+
+export const packs: readonly Pack[] = [defaultPack, privatePack]
 
 export function resolvePack(themeId: string, registry = packs): Pack {
   return registry.find((pack) => pack.themeId === themeId) ?? defaultPack

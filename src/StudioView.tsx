@@ -2,7 +2,8 @@ import { usePack } from './packs/client'
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { Gauge, Maximize, Minimize, Rotate3d, Pause, Play } from 'lucide-react'
 import type { CameraPreset, Exercise } from './exercises'
-import { outfits, shoes } from './progress'
+import { stats } from './progress'
+import { resolveEquipped } from './rewards'
 import type { Settings } from './storage'
 import type { Preview } from './engine/live'
 
@@ -23,6 +24,10 @@ export function StudioView({
   player?: boolean
 }) {
   const { pack } = usePack()
+  const { xp } = stats(settings.history)
+  const resolved = resolveEquipped(pack.themeId, settings.equippedByTheme[pack.themeId], xp)
+  const outfitItem = resolved.outfit || resolved.private || Object.values(resolved)[0]
+  const shoeItem = resolved.shoes || { colors: { Shoes: '#ff711c' } }
   const host = useRef<HTMLDivElement>(null)
   const [view, setView] = useState(0)
   const [camera, setCamera] = useState(move.cameraPreset)
@@ -37,8 +42,15 @@ export function StudioView({
     camera,
     view,
     speed: paused || stopped ? 0 : slow ? 0.5 : 1,
-    outfit: outfits.find((x) => x.id === settings.outfit)!,
-    shoes: shoes.find((x) => x.id === settings.shoes)!.color,
+    outfit: {
+      id: outfitItem.id,
+      name: outfitItem.name,
+      color: outfitItem.colors?.Top || '#ff711c',
+      leggings: outfitItem.colors?.Leggings || '#40404d',
+      tank: outfitItem.showMaterials?.includes('Tank') ?? false,
+      xp: outfitItem.xp,
+    },
+    shoes: shoeItem.colors?.Shoes || '#ff711c',
   }
   const current = useRef(options)
   useLayoutEffect(() => {
